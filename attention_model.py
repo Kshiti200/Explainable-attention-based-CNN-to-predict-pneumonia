@@ -1,8 +1,10 @@
 import tensorflow as tf
-from tensorflow.keras.layers import *
+from tensorflow.keras.layers import (Activation, Add, Conv2D, Dense, Dropout, Flatten,
+                                     GlobalAveragePooling2D, GlobalMaxPooling2D,
+                                     Input, MaxPooling2D, Multiply)
 from tensorflow.keras.models import Model
 
-# CBAM Attention Block
+# Channel attention from CBAM (no spatial branch)
 def cbam_block(feature_map, ratio=8):
 
     channel = feature_map.shape[-1]
@@ -27,7 +29,7 @@ def cbam_block(feature_map, ratio=8):
     return attention
 
 
-def build_model():
+def build_model(learning_rate=0.001):
 
     inputs = Input(shape=(224,224,3))
 
@@ -52,7 +54,7 @@ def build_model():
     model = Model(inputs, outputs)
 
     model.compile(
-        optimizer="adam",
+        optimizer=tf.keras.optimizers.Adam(learning_rate=learning_rate),
         loss="binary_crossentropy",
         metrics=["accuracy"]
     )

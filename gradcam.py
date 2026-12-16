@@ -1,44 +1,45 @@
-import tensorflow as tf
-import numpy as np
+"""Grad-CAM for the positive (PNEUMONIA) sigmoid output."""
 import cv2
-import matplotlib.pyplot as plt
+import numpy as np
+import tensorflow as tf
 
-def grad_cam(model, img_array, layer_name="conv2d_2"):
+from preprocessing import IMG_SIZE, load_rgb, preprocess_image
 
-    grad_model = tf.keras.models.Model(
-        [model.inputs],
-        [model.get_layer(layer_name).output, model.output]
-    )
 
+def grad_cam(model, img_array, layer_name=None):
+    if layer_name:
+        layer = model.get_layer(layer_name)
+    else:
+        layer = next((item for item in reversed(model.layers)
+                      if isinstance(item, tf.keras.layers.Conv2D)), None)
+    if not isinstance(layer, tf.keras.layers.Conv2D):
+        raise ValueError("Grad-CAM requires a Conv2D layer")
+    probe = tf.keras.Model(model.input, [layer.output, model.output])
     with tf.GradientTape() as tape:
-        conv_outputs, predictions = grad_model(img_array)
-        loss = predictions[:, 0]
+        activations, predictions = probe(img_array, training=False)
+        score = predictions[:, 0]
+    gradients = tape.gradient(score, activations)
+    if gradients is None:
+        raise ValueError("Layer is disconnected from the prediction")
+    weights = tf.reduce_mean(gradients, axis=(1, 2), keepdims=True)
+    heatmap = tf.nn.relu(tf.reduce_sum(weights * activations, axis=-1)[0])
+    return tf.math.divide_no_nan(heatmap, tf.reduce_max(heatmap)).numpy()
 
-    grads = tape.gradient(loss, conv_outputs)
 
-    pooled_grads = tf.reduce_mean(grads, axis=(0, 1, 2))
-
-    conv_outputs = conv_outputs[0]
-
-    heatmap = conv_outputs @ pooled_grads[..., tf.newaxis]
-    heatmap = tf.squeeze(heatmap)
-
-    heatmap = np.maximum(heatmap, 0)
-    heatmap /= np.max(heatmap)
-
-    return heatmap
+def overlay_gradcam(img_path, heatmap, alpha=0.4):
+    image = cv2.cvtColor(load_rgb(img_path), cv2.COLOR_RGB2BGR)
+    if not np.any(heatmap):
+        return image
+    resized = cv2.resize(heatmap, (IMG_SIZE, IMG_SIZE))
+    colors = cv2.applyColorMap(np.uint8(255 * resized), cv2.COLORMAP_JET)
+    return cv2.addWeighted(image, 1 - alpha, colors, alpha, 0)
 
 
 def show_gradcam(img_path, model):
+    import matplotlib.pyplot as plt
 
-    img = cv2.imread(img_path)
-    img = cv2.resize(img, (224,224))
-    img_array = np.expand_dims(img/255.0, axis=0)
-
-    heatmap = grad_cam(model, img_array)
-
-    plt.imshow(img)
-    plt.imshow(heatmap, cmap="jet", alpha=0.5)
-    plt.title("Grad-CAM Explanation")
+    heatmap = grad_cam(model, preprocess_image(img_path))
+    plt.imshow(cv2.cvtColor(overlay_gradcam(img_path, heatmap), cv2.COLOR_BGR2RGB))
+    plt.title("Grad-CAM for the PNEUMONIA score")
     plt.axis("off")
     plt.show()

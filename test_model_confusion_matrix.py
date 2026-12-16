@@ -1,87 +1,58 @@
-import tensorflow as tf
+"""Evaluate the fixed classifier once on the unshuffled test split."""
+import json
+from pathlib import Path
+
 import numpy as np
-import os
-import matplotlib.pyplot as plt
-import seaborn as sns
+from sklearn.metrics import log_loss, classification_report, confusion_matrix, ConfusionMatrixDisplay
 
-from tensorflow.keras.preprocessing.image import ImageDataGenerator
-from sklearn.metrics import confusion_matrix, classification_report
+from cli import load_model, parser, run
+from dataset_loader import CLASSES, THRESHOLD, classify, load_split
 
-# ----------------------------
-# Step 1: Paths
-# ----------------------------
-DATA_DIR = "chest_xray"
-TEST_DIR = os.path.join(DATA_DIR, "test")
 
-IMG_SIZE = 224
-BATCH_SIZE = 16
+def evaluate(labels, scores):
+    labels = np.asarray(labels).reshape(-1)
+    scores = np.asarray(scores).reshape(-1)
+    if len(labels) != len(scores) or set(labels) != {0, 1}:
+        raise ValueError("Expected aligned scores and both binary labels")
+    predicted = classify(scores)
+    report = classification_report(labels, predicted, labels=[0, 1], target_names=CLASSES,
+                                   output_dict=True, zero_division=0)
+    matrix = confusion_matrix(labels, predicted, labels=[0, 1])
+    return {"class_order": list(CLASSES), "threshold": THRESHOLD,
+            "confusion_matrix": matrix.tolist(), "report": report}
 
-# ----------------------------
-# Step 2: Load trained model
-# ----------------------------
-model = tf.keras.models.load_model("attention_pneumonia_model.h5")
-print(" Trained model loaded successfully!")
 
-# ----------------------------
-# Step 3: Load test dataset
-# ----------------------------
-test_gen = ImageDataGenerator(rescale=1./255)
+def main():
+    p = parser(__doc__)
+    p.add_argument("--output-dir", type=Path, default=Path("artifacts"))
+    p.add_argument("--show", action="store_true")
+    args = p.parse_args()
+    model = load_model(args.model)
+    data = load_split(args.data_dir / "test", args.batch_size)
+    # Index batches directly to keep predictions and labels paired, including the last batch.
+    scores, labels = [], []
+    for index in range(len(data)):
+        images, targets = data[index]
+        scores.extend(model(images, training=False).numpy().ravel())
+        labels.extend(targets)
+    result = evaluate(labels, scores)
+    result["model"] = args.model.name
+    result["loss"] = float(log_loss(labels, scores))
+    output = json.dumps(result, indent=2, allow_nan=False)
+    print(output)
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    (args.output_dir / "metrics.json").write_text(output + "\n", encoding="utf-8")
 
-test_data = test_gen.flow_from_directory(
-    TEST_DIR,
-    target_size=(IMG_SIZE, IMG_SIZE),
-    batch_size=BATCH_SIZE,
-    class_mode="binary",
-    shuffle=False
-)
+    import matplotlib.pyplot as plt
+    display = ConfusionMatrixDisplay(np.array(result["confusion_matrix"]), display_labels=CLASSES)
+    display.plot(cmap="Blues", values_format="d", colorbar=False)
+    display.ax_.set_title("Chest X-ray classification · test split")
+    display.figure_.tight_layout()
+    display.figure_.savefig(args.output_dir / "confusion_matrix.png", dpi=150)
+    if args.show:
+        plt.show()
+    plt.close(display.figure_)
 
-# ----------------------------
-# Step 4: Evaluate model
-# ----------------------------
-test_loss, test_accuracy = model.evaluate(test_data)
 
-print(f"\n Test Accuracy: {test_accuracy * 100:.2f}%")
-print(f" Test Loss: {test_loss:.4f}")
-
-# ----------------------------
-# Step 5: Predictions
-# ----------------------------
-y_pred_probs = model.predict(test_data)
-y_pred = (y_pred_probs > 0.5).astype(int)
-
-y_true = test_data.classes
-
-# ----------------------------
-# Step 6: Confusion Matrix
-# ----------------------------
-cm = confusion_matrix(y_true, y_pred)
-print("\nConfusion Matrix:\n", cm)
-
-# ----------------------------
-# Step 7: Classification Report
-# ----------------------------
-print("\nClassification Report:\n")
-print(classification_report(y_true, y_pred, target_names=["NORMAL", "PNEUMONIA"]))
-
-# ----------------------------
-# Step 8: Plot Confusion Matrix
-# ----------------------------
-plt.figure(figsize=(6, 5))
-sns.heatmap(
-    cm,
-    annot=True,
-    fmt="d",
-    cmap="Blues",
-    xticklabels=["NORMAL", "PNEUMONIA"],
-    yticklabels=["NORMAL", "PNEUMONIA"]
-)
-
-plt.xlabel("Predicted Label")
-plt.ylabel("True Label")
-plt.title("Confusion Matrix - Pneumonia Detection")
-
-plt.tight_layout()
-plt.savefig("confusion_matrix.png")
-plt.show()
-
-print(" Confusion matrix saved as confusion_matrix.png")
+if __name__ == "__main__":
+    run(main)
