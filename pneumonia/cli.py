@@ -4,8 +4,8 @@ from pathlib import Path
 
 import tensorflow as tf
 
-from dataset_loader import BATCH_SIZE
-from preprocessing import IMG_SIZE
+from pneumonia.dataset_loader import BATCH_SIZE
+from pneumonia.preprocessing import IMG_SIZE
 
 DEFAULT_MODEL = Path("artifacts/best.keras")
 
