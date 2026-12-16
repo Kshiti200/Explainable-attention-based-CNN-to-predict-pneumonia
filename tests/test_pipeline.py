@@ -7,10 +7,10 @@ import numpy as np
 from PIL import Image
 import tensorflow as tf
 
-from attention_model import build_model
-from dataset_loader import CLASSES, classify, load_split
-from gradcam import grad_cam
-from preprocessing import apply_clahe, preprocess_image
+from pneumonia.attention_model import build_model
+from pneumonia.dataset_loader import CLASSES, classify, load_split
+from pneumonia.gradcam import grad_cam
+from pneumonia.preprocessing import apply_clahe, preprocess_image
 from test_model_confusion_matrix import evaluate
 
 
