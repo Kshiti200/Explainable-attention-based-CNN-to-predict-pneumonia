@@ -3,9 +3,9 @@ import math
 
 import tensorflow as tf
 
-from attention_model import build_model
-from cli import parser, positive, run
-from dataset_loader import load_data
+from pneumonia.attention_model import build_model
+from pneumonia.cli import parser, positive, run
+from pneumonia.dataset_loader import load_data
 
 
 def main():

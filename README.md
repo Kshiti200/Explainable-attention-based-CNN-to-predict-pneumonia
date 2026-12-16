@@ -14,15 +14,28 @@ The original CNN was trained from scratch for **one epoch** with the corrected i
 | PNEUMONIA | 390 | 82.60% | 96.15% | 88.86% |
 | Macro average | 624 | 86.89% | 81.20% | 82.80% |
 
-![Test confusion matrix. True normal row 155 normal, 79 pneumonia. True pneumonia row 15 normal, 375 pneumonia.](baseline.png)
+![Test confusion matrix. True normal row 155 normal, 79 pneumonia. True pneumonia row 15 normal, 375 pneumonia.](results/baseline.png)
 
-[Full evaluation JSON](baseline.json) · [Evaluation script](test_model_confusion_matrix.py)
+[Full evaluation JSON](results/baseline.json) · [Evaluation script](test_model_confusion_matrix.py)
 
 This is a new baseline from the reproducibility update. It does not reproduce an earlier checkpoint. The run used Python 3.12 on a Windows CPU, TensorFlow 2.18.1, seed 42, batch size 16 and Adam with a learning rate of 0.001. The training loss was 0.2947 and validation loss was 0.6993. The checkpoint SHA-256 was `a3837c45752e163c62da23d2817c664ec97ee00814608e78185fafd9f60490e1`. Weights remain local.
 
+## Repository layout
+
+| Path | Purpose |
+| --- | --- |
+| [pneumonia/](pneumonia/) | CNN architecture, image preprocessing, dataset loaders, Grad-CAM and shared command-line options |
+| [tests/](tests/) | Offline tests for inputs, class mapping, augmentation, metrics and heatmaps |
+| [results/](results/) | Published one-epoch evaluation and confusion matrix |
+| [train.py](train.py) · [test_model_confusion_matrix.py](test_model_confusion_matrix.py) | Train a checkpoint and evaluate it on the test split |
+| [predict_single_image.py](predict_single_image.py) · [gradcam_single_image.py](gradcam_single_image.py) | Score one image or export an overlay |
+| `chest_xray/` · `artifacts/` | Local dataset and generated files, excluded from Git |
+
+Run the commands below from the repository root. New runs write to `artifacts/` by default, keeping the published baseline separate.
+
 ## How it works
 
-The update keeps the [original architecture](attention_model.py) and its 11,170,185 parameters. It standardises preprocessing, makes the experiments configurable and adds evaluation checks.
+The update keeps the [original architecture](pneumonia/attention_model.py) and its 11,170,185 parameters. It standardises preprocessing, makes the experiments configurable and adds evaluation checks.
 
 ```mermaid
 flowchart TD
@@ -83,7 +96,7 @@ python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m pip check
-python -m unittest -v test_pipeline
+python -m unittest discover -s tests -v
 ```
 
 The tests use generated images, require no downloads after installation and run in [GitHub Actions](.github/workflows/ci.yml).

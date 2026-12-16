@@ -5,8 +5,8 @@ from pathlib import Path
 import numpy as np
 from sklearn.metrics import log_loss, classification_report, confusion_matrix, ConfusionMatrixDisplay
 
-from cli import load_model, parser, run
-from dataset_loader import CLASSES, THRESHOLD, classify, load_split
+from pneumonia.cli import load_model, parser, run
+from pneumonia.dataset_loader import CLASSES, THRESHOLD, classify, load_split
 
 
 def evaluate(labels, scores):

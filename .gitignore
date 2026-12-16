@@ -18,6 +18,7 @@ datasets/
 *.jpg
 *.dcm
 *.png
+!results/baseline.png
 artifacts/
 logs/
 checkpoints/
