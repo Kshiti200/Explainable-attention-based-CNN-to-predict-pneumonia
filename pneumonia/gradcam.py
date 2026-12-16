@@ -3,7 +3,7 @@ import cv2
 import numpy as np
 import tensorflow as tf
 
-from preprocessing import IMG_SIZE, load_rgb, preprocess_image
+from pneumonia.preprocessing import IMG_SIZE, load_rgb, preprocess_image
 
 
 def grad_cam(model, img_array, layer_name=None):

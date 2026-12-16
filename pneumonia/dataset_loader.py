@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from tensorflow.keras.preprocessing.image import ImageDataGenerator
 
-from preprocessing import IMG_SIZE, custom_preprocess
+from pneumonia.preprocessing import IMG_SIZE, custom_preprocess
 
 CLASSES = ("NORMAL", "PNEUMONIA")
 BATCH_SIZE = 16

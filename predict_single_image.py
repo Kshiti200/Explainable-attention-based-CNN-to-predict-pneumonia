@@ -1,9 +1,9 @@
 """Score one image with a trained checkpoint."""
 from pathlib import Path
 
-from cli import DEFAULT_MODEL, load_model, parser, run
-from dataset_loader import CLASSES, classify
-from preprocessing import preprocess_image
+from pneumonia.cli import DEFAULT_MODEL, load_model, parser, run
+from pneumonia.dataset_loader import CLASSES, classify
+from pneumonia.preprocessing import preprocess_image
 
 
 def predict_image(img_path, model=None):

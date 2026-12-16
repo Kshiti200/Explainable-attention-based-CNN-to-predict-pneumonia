@@ -3,9 +3,9 @@ from pathlib import Path
 
 import cv2
 
-from cli import DEFAULT_MODEL, load_model, parser, run
-from gradcam import grad_cam, overlay_gradcam
-from preprocessing import preprocess_image
+from pneumonia.cli import DEFAULT_MODEL, load_model, parser, run
+from pneumonia.gradcam import grad_cam, overlay_gradcam
+from pneumonia.preprocessing import preprocess_image
 
 
 def generate_gradcam(img_path, last_conv_layer_name=None, model=None):
